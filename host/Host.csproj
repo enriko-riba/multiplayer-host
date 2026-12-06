@@ -9,7 +9,7 @@
         <PackageId>MultiplayerHost</PackageId>
         <Authors>Enriko Riba</Authors>
         <Description>The Multiplayer Host is a class library providing core features for multiplayer game servers.</Description>
-        <Copyright>(c) 2020-2025</Copyright>
+        <Copyright>(c) 2020-2027</Copyright>
         <PackageProjectUrl>https://github.com/enriko-riba/multiplayer-host/projects</PackageProjectUrl>
         <RepositoryUrl>https://github.com/enriko-riba/multiplayer-host</RepositoryUrl>
         <PackageTags>net11.0 c# gamedev</PackageTags>
