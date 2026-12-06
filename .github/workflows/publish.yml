@@ -11,6 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     name: NuGet Publish
     environment: publish.yml
+    env:
+      ContinuousIntegrationBuild: 'true'
     permissions:
       contents: read
       id-token: write
