@@ -14,7 +14,7 @@ public interface ITurnProcessor
     /// If no implementation is needed return <see cref="Task.CompletedTask"/>.
     /// </summary>
     /// <param name="tick">the server turn counter.</param>
-    /// <param name="elapsedMilliseconds">elapsed time in milliseconds since last turn</param>
+    /// <param name="elapsedMilliseconds">Time in milliseconds between the previous and current turn starts, or zero on the first turn.</param>
     /// <returns></returns>
     Task OnTurnStart(uint tick, int elapsedMilliseconds);
 
@@ -33,7 +33,7 @@ public interface ITurnProcessor
     /// Note: the server periodically checks <see cref="User.IsDirty"/> and persists player state via <see cref="IRepository.SaveUserAsync"/> when the host save interval has elapsed.
     /// </summary>
     /// <param name="user"></param>
-    /// <param name="elapsedMilliseconds">elapsed time in milliseconds since last turn</param>
+    /// <param name="elapsedMilliseconds">Time in milliseconds between the previous and current turn starts, or zero on the first turn.</param>
     /// <returns></returns>
     Task ProcessUserTurn(User user, int elapsedMilliseconds);
 

@@ -26,13 +26,14 @@ public partial class Server
 
         var sw = new Stopwatch();
         sw.Start();
-        long tickEnd = sw.ElapsedMilliseconds;
+        long? previousTickStart = null;
 
         while (!cancellationToken.IsCancellationRequested)
         {
             uint currentTick = unchecked((uint)Interlocked.Increment(ref tickCounter));
             var tickStart = sw.ElapsedMilliseconds;
-            var elapsedMilliseconds = (int)(tickStart - tickEnd);
+            var elapsedMilliseconds = (int)(tickStart - (previousTickStart ?? tickStart));
+            previousTickStart = tickStart;
 
             try
             {
@@ -47,7 +48,7 @@ public partial class Server
                 logger.LogError(ex, "error while processing turn {TickCounter}", currentTick);
             }
 
-            tickEnd = sw.ElapsedMilliseconds;
+            var tickEnd = sw.ElapsedMilliseconds;
             var duration = (int)(tickEnd - tickStart);
             var sleepTimeMillis = Math.Max(Context.TurnTimeMillis - duration, 1);
 

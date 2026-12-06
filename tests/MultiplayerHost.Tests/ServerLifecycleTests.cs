@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -86,6 +87,40 @@ public class ServerLifecycleTests
         Assert.DoesNotContain(current, processor.ProcessedUsers);
         Assert.DoesNotContain(current, repository.SavedUsers);
         Assert.Empty(repository.DeletedUsers);
+    }
+
+    [Fact]
+    public async Task OnTurnStart_ElapsedTimeIncludesPreviousTurnProcessing()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var processingTime = new Stopwatch();
+        var secondTurnDelta = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var processor = new TrackingTurnProcessor
+        {
+            OnTurnStartAsync = async (tick, elapsedMilliseconds) =>
+            {
+                if (tick == 1)
+                {
+                    processingTime.Start();
+                    await Task.Delay(100, cancellationToken);
+                    processingTime.Stop();
+                }
+                else if (tick == 2)
+                {
+                    secondTurnDelta.SetResult(elapsedMilliseconds);
+                }
+            }
+        };
+        var server = CreateConfiguredServer(new FakeRepository(), new FakeConnectionManager(), processor, 40);
+
+        await server.Start();
+        try
+        {
+            var elapsedMilliseconds = await secondTurnDelta.Task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+            Assert.True(elapsedMilliseconds >= processingTime.ElapsedMilliseconds,
+                $"Turn delta {elapsedMilliseconds} ms excluded part of the previous turn's {processingTime.ElapsedMilliseconds} ms of work.");
+        }
+        finally { await server.StopAsync(); }
     }
 
     [Fact]
@@ -347,6 +382,7 @@ public class ServerLifecycleTests
     private sealed class TrackingTurnProcessor : ITurnProcessor
     {
         public Action? OnTurnStartAction { get; set; }
+        public Func<uint, int, Task>? OnTurnStartAsync { get; init; }
         public ConcurrentBag<User> ProcessedUsers { get; } = [];
         public int OnTurnStartCalls { get; private set; }
         public int OnTurnCompleteCalls { get; private set; }
@@ -357,7 +393,7 @@ public class ServerLifecycleTests
         {
             OnTurnStartCalls++;
             OnTurnStartAction?.Invoke();
-            return Task.CompletedTask;
+            return OnTurnStartAsync?.Invoke(tick, elapsedMilliseconds) ?? Task.CompletedTask;
         }
 
         public void ProcessClientMessage(User user, in ClientMessage msg)
